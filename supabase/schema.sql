@@ -663,6 +663,7 @@ CREATE POLICY "Staff manage ai knowledge" ON public.ai_knowledge FOR ALL USING (
 
 -- Newsletter
 CREATE POLICY "Anyone can subscribe" ON public.newsletter_subscribers FOR INSERT WITH CHECK (true);
+CREATE POLICY "Anyone can update subscription" ON public.newsletter_subscribers FOR UPDATE USING (true) WITH CHECK (true);
 CREATE POLICY "Staff manage newsletter" ON public.newsletter_subscribers FOR ALL USING (public.is_staff());
 
 -- Contact messages
@@ -684,7 +685,7 @@ CREATE POLICY "Staff manage quotations" ON public.quotations FOR ALL USING (publ
 CREATE POLICY "Staff manage quotation items" ON public.quotation_items FOR ALL USING (public.is_staff());
 
 CREATE POLICY "Staff read activity logs" ON public.activity_logs FOR SELECT USING (public.is_staff());
-CREATE POLICY "Staff insert activity logs" ON public.activity_logs FOR INSERT WITH CHECK (public.is_staff());
+CREATE POLICY "Anyone insert activity logs" ON public.activity_logs FOR INSERT WITH CHECK (true);
 
 -- ============================================
 -- STORAGE BUCKETS
@@ -707,7 +708,10 @@ CREATE POLICY "Public read media" ON storage.objects FOR SELECT
   USING (bucket_id IN ('founders', 'services', 'projects', 'gallery', 'news', 'reviews'));
 
 CREATE POLICY "Staff upload public media" ON storage.objects FOR INSERT
-  WITH CHECK (bucket_id IN ('founders', 'services', 'projects', 'gallery', 'news', 'reviews') AND public.is_staff());
+  WITH CHECK (bucket_id IN ('founders', 'services', 'projects', 'gallery', 'news') AND public.is_staff());
+
+CREATE POLICY "Anyone upload review images" ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'reviews');
 
 CREATE POLICY "Staff update public media" ON storage.objects FOR UPDATE
   USING (bucket_id IN ('founders', 'services', 'projects', 'gallery', 'news', 'reviews') AND public.is_staff())

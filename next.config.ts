@@ -16,6 +16,7 @@ function siteHost() {
 }
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["lightningcss", "@tailwindcss/postcss"],
   turbopack: {
     root: projectRoot,
   },

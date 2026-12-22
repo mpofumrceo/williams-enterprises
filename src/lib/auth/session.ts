@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/src/lib/supabase/server";
+import { tryCreateClient } from "@/src/lib/supabase/server";
+import { getAdminClient } from "@/src/lib/supabase/admin";
 import { isStaffRole } from "@/src/lib/permissions/roles";
 import { hasPermission, type Permission } from "@/src/lib/security/permissions";
 import type { Profile } from "@/src/types/database";
@@ -12,6 +13,7 @@ function isStaleSessionError(error: unknown) {
 }
 
 export async function getSession() {
+<<<<<<< Updated upstream
   const supabase = await createClient();
   try {
     const {
@@ -34,6 +36,22 @@ export async function getProfile(): Promise<Profile | null> {
       error,
     } = await supabase.auth.getUser();
     if (error || !user) return null;
+=======
+  const supabase = await tryCreateClient();
+  if (!supabase) return null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+}
+
+export async function getProfile(): Promise<Profile | null> {
+  const supabase = await tryCreateClient();
+  if (!supabase) return null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+>>>>>>> Stashed changes
 
     const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
     return (data as Profile | null) ?? null;
@@ -74,6 +92,7 @@ export async function logActivity(
   metadata?: Record<string, unknown>
 ) {
   try {
+<<<<<<< Updated upstream
     const supabase = await createClient();
     const {
       data: { user },
@@ -98,5 +117,26 @@ export async function logActivity(
   } catch (err) {
     if (isStaleSessionError(err)) return;
     console.error("Activity log error");
+=======
+    const userClient = await tryCreateClient();
+    let userId: string | null = null;
+    if (userClient) {
+      const { data } = await userClient.auth.getUser();
+      userId = data.user?.id ?? null;
+    }
+
+    const adminClient = await getAdminClient();
+    if (!adminClient) return;
+
+    await adminClient.from("activity_logs").insert({
+      user_id: userId,
+      action,
+      entity: entity ?? null,
+      entity_id: entityId ?? null,
+      metadata: metadata ?? null,
+    });
+  } catch (err) {
+    console.error("logActivity error:", err);
+>>>>>>> Stashed changes
   }
 }

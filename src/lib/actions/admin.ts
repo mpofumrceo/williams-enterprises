@@ -1,9 +1,15 @@
 "use server";
 
 import { createClient } from "@/src/lib/supabase/server";
+<<<<<<< Updated upstream
 import { createAdminClient, hasServiceRole } from "@/src/lib/supabase/admin";
 import { getProfile, logActivity } from "@/src/lib/auth/session";
 import { isStaffRole, isSuperAdminEmail } from "@/src/lib/permissions/roles";
+=======
+import { createAdminClient, getAdminClient } from "@/src/lib/supabase/admin";
+import { logActivity } from "@/src/lib/auth/session";
+import { isSuperAdminEmail } from "@/src/lib/permissions/roles";
+>>>>>>> Stashed changes
 import { isVideoUrl } from "@/src/lib/utils/media";
 import { revalidatePath as nextRevalidatePath, revalidateTag } from "next/cache";
 import { denyUnless, denyUnlessId } from "@/src/lib/security/guards";
@@ -44,10 +50,16 @@ export async function uploadFile(
   filePath: string,
   file: File
 ): Promise<{ url: string | null; error: string | null }> {
+<<<<<<< Updated upstream
   const profile = await getProfile();
   if (!profile || !isStaffRole(profile.role) || !profile.is_active) {
     return { url: null, error: "Unauthorized" };
   }
+=======
+  const supabase = await getAdminClient();
+  const ext = file.name.split(".").pop();
+  const filePath = `${path}/${Date.now()}.${ext}`;
+>>>>>>> Stashed changes
 
   const allowed = [
     "founders",
@@ -133,6 +145,7 @@ export async function uploadFile(
   return { url: data.publicUrl, error: null };
 }
 
+<<<<<<< Updated upstream
 /** FormData-based media upload for admin UI (service role after staff + file inspection). */
 export async function uploadMediaAction(
   formData: FormData
@@ -170,6 +183,21 @@ export async function createService(formData: FormData): Promise<ActionResult> {
       category: (formData.get("category") as string) || null,
       pricing_info: (formData.get("pricing_info") as string) || null,
       icon_name: (formData.get("icon_name") as string) || null,
+=======
+// Services
+export async function createService(formData: FormData) {
+  try {
+    const supabase = await getAdminClient();
+    const name = formData.get("name") as string;
+    const { error } = await supabase.from("services").insert({
+      name,
+      slug: slugify(name),
+      short_description: formData.get("short_description") as string,
+      description: formData.get("description") as string,
+      category: formData.get("category") as string,
+      pricing_info: formData.get("pricing_info") as string,
+      icon_name: formData.get("icon_name") as string,
+>>>>>>> Stashed changes
       image_url: (formData.get("image_url") as string) || null,
       status: (formData.get("status") as string) || "draft",
       is_featured: formData.get("is_featured") === "on",
@@ -181,6 +209,7 @@ export async function createService(formData: FormData): Promise<ActionResult> {
     await logActivity("create_service", "services", name);
     revalidatePath("/admin/services");
     revalidatePath("/services");
+<<<<<<< Updated upstream
     revalidatePath("/");
     revalidatePath("/", "layout");
     return { success: true };
@@ -257,6 +286,94 @@ export async function createProject(formData: FormData): Promise<ActionResult> {
     if (!title) return { error: "Project title is required" };
 
     const { error } = await supabase.from("projects").insert({
+=======
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Failed to create service" };
+  }
+}
+
+export async function updateService(id: string, formData: FormData) {
+  try {
+    const supabase = await getAdminClient();
+    const name = formData.get("name") as string;
+    const { error } = await supabase
+      .from("services")
+      .update({
+        name,
+        slug: slugify(name),
+        short_description: formData.get("short_description") as string,
+        description: formData.get("description") as string,
+        category: formData.get("category") as string,
+        pricing_info: formData.get("pricing_info") as string,
+        icon_name: formData.get("icon_name") as string,
+        status: formData.get("status") as string,
+        is_featured: formData.get("is_featured") === "on",
+        is_trending: formData.get("is_trending") === "on",
+        is_most_requested: formData.get("is_most_requested") === "on",
+        sort_order: parseInt(formData.get("sort_order") as string) || 0,
+        image_url: (formData.get("image_url") as string) || undefined,
+      })
+      .eq("id", id);
+    if (error) return { error: error.message };
+    await logActivity("update_service", "services", id);
+    revalidatePath("/admin/services");
+    revalidatePath("/services");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Failed to update service" };
+  }
+}
+
+export async function deleteService(id: string) {
+  try {
+    const supabase = await getAdminClient();
+    const { error } = await supabase.from("services").delete().eq("id", id);
+    if (error) return { error: error.message };
+    await logActivity("delete_service", "services", id);
+    revalidatePath("/admin/services");
+    revalidatePath("/services");
+    return { success: true };
+  } catch (err: any) {
+    return { error: err.message || "Failed to delete service" };
+  }
+}
+
+// Projects
+export async function createProject(formData: FormData) {
+  const supabase = await getAdminClient();
+  const title = formData.get("title") as string;
+  const { error } = await supabase.from("projects").insert({
+    title,
+    slug: slugify(title),
+    description: formData.get("description") as string,
+    details: formData.get("details") as string,
+    category: formData.get("category") as string,
+    client: formData.get("client") as string,
+    location: formData.get("location") as string,
+    completion_date: (formData.get("completion_date") as string) || null,
+    project_status: formData.get("project_status") as string,
+    cover_image_url: formData.get("cover_image_url") as string,
+    status: (formData.get("status") as string) || "draft",
+    is_featured: formData.get("is_featured") === "on",
+    is_recent: formData.get("is_recent") === "on",
+    is_trending: formData.get("is_trending") === "on",
+    sort_order: parseInt(formData.get("sort_order") as string) || 0,
+  });
+  if (error) return { error: error.message };
+  await logActivity("create_project", "projects", title);
+  revalidatePath("/admin/projects");
+  revalidatePath("/projects");
+  return { success: true };
+}
+
+export async function updateProject(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+  const title = formData.get("title") as string;
+  const { error } = await supabase
+    .from("projects")
+    .update({
+>>>>>>> Stashed changes
       title,
       slug: slugify(title),
       description: (formData.get("description") as string) || null,
@@ -286,6 +403,7 @@ export async function createProject(formData: FormData): Promise<ActionResult> {
   }
 }
 
+<<<<<<< Updated upstream
 export async function updateProject(id: string, formData: FormData): Promise<ActionResult> {
   try {
     const denied = await requirePerm("content");
@@ -335,6 +453,10 @@ export async function deleteProject(id: string): Promise<ActionResult> {
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteProject(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("projects").delete().eq("id", id);
   if (error) return { error: error.message };
   await logActivity("delete_project", "projects", id);
@@ -346,10 +468,15 @@ export async function deleteProject(id: string): Promise<ActionResult> {
 }
 
 // Gallery
+<<<<<<< Updated upstream
 export async function createGalleryItem(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createGalleryItem(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("gallery_items").insert({
     title: formData.get("title") as string,
     description: formData.get("description") as string,
@@ -367,12 +494,17 @@ export async function createGalleryItem(formData: FormData): Promise<ActionResul
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateGalleryItem(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateGalleryItem(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("gallery_items")
     .update({
@@ -392,12 +524,17 @@ export async function updateGalleryItem(id: string, formData: FormData): Promise
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteGalleryItem(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteGalleryItem(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("gallery_items").delete().eq("id", id);
   if (error) return { error: error.message };
   await logActivity("delete_gallery_item", "gallery", id);
@@ -409,10 +546,15 @@ export async function deleteGalleryItem(id: string): Promise<ActionResult> {
 }
 
 // News
+<<<<<<< Updated upstream
 export async function createNews(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createNews(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const title = formData.get("title") as string;
   const status = (formData.get("status") as string) || "draft";
   const { error } = await supabase.from("news_articles").insert({
@@ -441,12 +583,17 @@ export async function createNews(formData: FormData): Promise<ActionResult> {
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateNews(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateNews(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const title = formData.get("title") as string;
   const status = formData.get("status") as string;
   const { error } = await supabase
@@ -477,12 +624,17 @@ export async function updateNews(id: string, formData: FormData): Promise<Action
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteNews(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteNews(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("news_articles").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/news");
@@ -490,12 +642,17 @@ export async function deleteNews(id: string): Promise<ActionResult> {
 }
 
 // Reviews moderation
+<<<<<<< Updated upstream
 export async function updateReviewStatus(id: string, status: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateReviewStatus(id: string, status: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("reviews").update({ status }).eq("id", id);
   if (error) return { error: error.message };
   await logActivity(`review_${status}`, "reviews", id);
@@ -504,12 +661,17 @@ export async function updateReviewStatus(id: string, status: string): Promise<Ac
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteReview(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteReview(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("reviews").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/reviews");
@@ -517,12 +679,17 @@ export async function deleteReview(id: string): Promise<ActionResult> {
 }
 
 // Founder
+<<<<<<< Updated upstream
 export async function updateFounder(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateFounder(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("founders")
     .update({
@@ -543,7 +710,16 @@ export async function updateFounder(id: string, formData: FormData): Promise<Act
 }
 
 // About
+<<<<<<< Updated upstream
 export async function updateAboutContent(id: string | null | undefined, formData: FormData): Promise<ActionResult> {
+=======
+export async function updateAboutContent(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+  const valuesRaw = (formData.get("values") as string) || "";
+  const statsRaw = formData.get("stats") as string;
+
+  let values: string[] = [];
+>>>>>>> Stashed changes
   try {
     const denied = await requirePerm("content");
     if (denied.error) return denied;
@@ -621,12 +797,17 @@ export async function updateAboutContent(id: string | null | undefined, formData
 }
 
 // Contact settings
+<<<<<<< Updated upstream
 export async function updateContactSettings(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("enquiries");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateContactSettings(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("contact_settings")
     .update({
@@ -666,12 +847,17 @@ export async function markContactMessageRead(id: string, isRead = true): Promise
 }
 
 // Social links
+<<<<<<< Updated upstream
 export async function updateSocialLink(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateSocialLink(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("social_links")
     .update({
@@ -688,10 +874,15 @@ export async function updateSocialLink(id: string, formData: FormData): Promise<
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function createSocialLink(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createSocialLink(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("social_links").insert({
     platform: formData.get("platform") as string,
     url: formData.get("url") as string,
@@ -705,12 +896,17 @@ export async function createSocialLink(formData: FormData): Promise<ActionResult
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteSocialLink(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteSocialLink(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("social_links").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/social");
@@ -720,6 +916,7 @@ export async function deleteSocialLink(id: string): Promise<ActionResult> {
 }
 
 // Hero backgrounds
+<<<<<<< Updated upstream
 const HERO_PAGE_KEYS = [
   "home",
   "about",
@@ -749,6 +946,22 @@ export async function ensureHeroPages(): Promise<ActionResult> {
       is_active: true,
     }))
   );
+=======
+export async function updateHeroBackground(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+  const { error } = await supabase
+    .from("hero_backgrounds")
+    .update({
+      background_type: formData.get("background_type") as string,
+      background_url: formData.get("background_url") as string,
+      mobile_background_url: formData.get("mobile_background_url") as string,
+      overlay_color: formData.get("overlay_color") as string,
+      overlay_opacity: parseFloat(formData.get("overlay_opacity") as string) || 0.85,
+      is_active: formData.get("is_active") === "on",
+    })
+    .eq("id", id);
+  if (error) return { error: error.message };
+>>>>>>> Stashed changes
   revalidatePath("/admin/heroes");
   return { success: true };
 }
@@ -794,12 +1007,17 @@ export async function updateHeroBackground(id: string, formData: FormData): Prom
 }
 
 // Newsletter admin
+<<<<<<< Updated upstream
 export async function deactivateSubscriber(id: string): Promise<ActionResult> {
   const denied = await requirePerm("enquiries");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deactivateSubscriber(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("newsletter_subscribers")
     .update({ is_active: false, unsubscribed_at: new Date().toISOString() })
@@ -809,12 +1027,17 @@ export async function deactivateSubscriber(id: string): Promise<ActionResult> {
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteSubscriber(id: string): Promise<ActionResult> {
   const denied = await requirePerm("enquiries");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteSubscriber(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/newsletter");
@@ -822,10 +1045,15 @@ export async function deleteSubscriber(id: string): Promise<ActionResult> {
 }
 
 // Employees
+<<<<<<< Updated upstream
 export async function createEmployee(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("hr");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createEmployee(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("employees").insert({
     employee_id: formData.get("employee_id") as string,
     full_name: formData.get("full_name") as string,
@@ -845,12 +1073,17 @@ export async function createEmployee(formData: FormData): Promise<ActionResult> 
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateEmployee(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("hr");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateEmployee(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("employees")
     .update({
@@ -873,12 +1106,17 @@ export async function updateEmployee(id: string, formData: FormData): Promise<Ac
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteEmployee(id: string): Promise<ActionResult> {
   const denied = await requirePerm("hr");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteEmployee(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("employees").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/employees");
@@ -886,10 +1124,15 @@ export async function deleteEmployee(id: string): Promise<ActionResult> {
 }
 
 // Payroll
+<<<<<<< Updated upstream
 export async function createPayrollRecord(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createPayrollRecord(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const basic = parseFloat(formData.get("basic_salary") as string) || 0;
   const allowances = parseFloat(formData.get("allowances") as string) || 0;
   const bonuses = parseFloat(formData.get("bonuses") as string) || 0;
@@ -915,12 +1158,17 @@ export async function createPayrollRecord(formData: FormData): Promise<ActionRes
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updatePayrollRecord(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updatePayrollRecord(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const basic = parseFloat(formData.get("basic_salary") as string) || 0;
   const allowances = parseFloat(formData.get("allowances") as string) || 0;
   const bonuses = parseFloat(formData.get("bonuses") as string) || 0;
@@ -948,12 +1196,17 @@ export async function updatePayrollRecord(id: string, formData: FormData): Promi
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deletePayrollRecord(id: string): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deletePayrollRecord(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("payroll_records").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/payroll");
@@ -961,10 +1214,15 @@ export async function deletePayrollRecord(id: string): Promise<ActionResult> {
 }
 
 // Expenses
+<<<<<<< Updated upstream
 export async function createExpense(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createExpense(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("expenses").insert({
     name: formData.get("name") as string,
     category: formData.get("category") as string,
@@ -983,12 +1241,17 @@ export async function createExpense(formData: FormData): Promise<ActionResult> {
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateExpense(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateExpense(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("expenses")
     .update({
@@ -1009,12 +1272,17 @@ export async function updateExpense(id: string, formData: FormData): Promise<Act
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteExpense(id: string): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteExpense(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("expenses").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/expenses");
@@ -1022,10 +1290,15 @@ export async function deleteExpense(id: string): Promise<ActionResult> {
 }
 
 // Quotations
+<<<<<<< Updated upstream
 export async function createQuotation(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createQuotation(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const itemsJson = formData.get("items") as string;
   const items = itemsJson ? JSON.parse(itemsJson) : [];
 
@@ -1091,12 +1364,17 @@ export async function createQuotation(formData: FormData): Promise<ActionResult>
   return { success: true, id: data?.id };
 }
 
+<<<<<<< Updated upstream
 export async function deleteQuotation(id: string): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteQuotation(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   await supabase.from("quotation_items").delete().eq("quotation_id", id);
   const { error } = await supabase.from("quotations").delete().eq("id", id);
   if (error) return { error: error.message };
@@ -1105,12 +1383,17 @@ export async function deleteQuotation(id: string): Promise<ActionResult> {
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function duplicateQuotation(id: string): Promise<ActionResult> {
   const denied = await requirePerm("finance");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function duplicateQuotation(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { data: quote } = await supabase.from("quotations").select("*").eq("id", id).single();
   if (!quote) return { error: "Not found" };
 
@@ -1151,10 +1434,15 @@ export async function duplicateQuotation(id: string): Promise<ActionResult> {
 }
 
 // AI Knowledge
+<<<<<<< Updated upstream
 export async function createKnowledge(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createKnowledge(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("ai_knowledge").insert({
     title: formData.get("title") as string,
     content: formData.get("content") as string,
@@ -1169,12 +1457,17 @@ export async function createKnowledge(formData: FormData): Promise<ActionResult>
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateKnowledge(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateKnowledge(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("ai_knowledge")
     .update({
@@ -1192,12 +1485,17 @@ export async function updateKnowledge(id: string, formData: FormData): Promise<A
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteKnowledge(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteKnowledge(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("ai_knowledge").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/miwilly");
@@ -1205,10 +1503,15 @@ export async function deleteKnowledge(id: string): Promise<ActionResult> {
 }
 
 // FAQs
+<<<<<<< Updated upstream
 export async function createFaq(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createFaq(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("faqs").insert({
     question: formData.get("question") as string,
     answer: formData.get("answer") as string,
@@ -1224,12 +1527,17 @@ export async function createFaq(formData: FormData): Promise<ActionResult> {
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateFaq(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateFaq(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("faqs")
     .update({
@@ -1248,12 +1556,17 @@ export async function updateFaq(id: string, formData: FormData): Promise<ActionR
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteFaq(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteFaq(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("faqs").delete().eq("id", id);
   if (error) return { error: error.message };
   await logActivity("delete_faq", "faqs", id);
@@ -1264,6 +1577,7 @@ export async function deleteFaq(id: string): Promise<ActionResult> {
 }
 
 // Users
+<<<<<<< Updated upstream
 export async function updateUserRole(userId: string, role: string): Promise<ActionResult> {
   const denied = await denyUnless("users");
   if (denied.error || !denied.profile) return { error: "Unauthorized" };
@@ -1272,6 +1586,18 @@ export async function updateUserRole(userId: string, role: string): Promise<Acti
   if (!canAssignRole(denied.profile, role)) return { error: "Invalid role" };
   if (denied.profile.id === userId && role !== denied.profile.role) {
     return { error: "You cannot change your own role." };
+=======
+export async function updateUserRole(userId: string, role: string) {
+  const allowed = ["admin", "manager", "sales_manager", "staff", "user"];
+  if (!allowed.includes(role)) return { error: "Invalid role" };
+
+  const admin = await getAdminClient();
+  const { data: target } = await admin.from("profiles").select("email, role").eq("id", userId).single();
+  if (target && isSuperAdminEmail(target.email)) {
+    if (role !== "admin") {
+      return { error: "The super admin account cannot be changed from Admin." };
+    }
+>>>>>>> Stashed changes
   }
 
   const supabase = await createClient();
@@ -1294,15 +1620,24 @@ export async function updateUserName(userId: string, fullName: string): Promise<
   const _badId = denyUnlessId(userId);
   if (_badId.error) return _badId;
   const name = fullName.trim();
+<<<<<<< Updated upstream
   if (name.length < 2 || name.length > 120) return { error: "Name is required" };
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update({ full_name: name }).eq("id", userId);
   if (error) return { error: publicErrorMessage(error) };
   await logActivity("update_user_name", "profiles", userId);
+=======
+  if (!name) return { error: "Name is required" };
+  const admin = await getAdminClient();
+  const { error } = await admin.from("profiles").update({ full_name: name }).eq("id", userId);
+  if (error) return { error: error.message };
+  await logActivity("update_user_name", "profiles", userId, { full_name: name });
+>>>>>>> Stashed changes
   revalidatePath("/admin/users");
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function toggleUserActive(userId: string, isActive: boolean): Promise<ActionResult> {
   const denied = await denyUnless("users");
   if (denied.error || !denied.profile) return { error: "Unauthorized" };
@@ -1313,6 +1648,12 @@ export async function toggleUserActive(userId: string, isActive: boolean): Promi
   const supabase = await createClient();
   const { data: target } = await supabase.from("profiles").select("email, role").eq("id", userId).maybeSingle();
   if (target && (isSuperAdminEmail(target.email) || target.role === "super_admin") && !isActive) {
+=======
+export async function toggleUserActive(userId: string, isActive: boolean) {
+  const admin = await getAdminClient();
+  const { data: target } = await admin.from("profiles").select("email").eq("id", userId).single();
+  if (target && isSuperAdminEmail(target.email) && !isActive) {
+>>>>>>> Stashed changes
     return { error: "The super admin account cannot be deactivated." };
   }
 
@@ -1324,10 +1665,15 @@ export async function toggleUserActive(userId: string, isActive: boolean): Promi
 }
 
 // POS
+<<<<<<< Updated upstream
 export async function createPosSale(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("pos");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createPosSale(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -1417,12 +1763,17 @@ export async function createPosSale(formData: FormData): Promise<ActionResult> {
   return { success: true, id: sale.id, receipt_number: sale.receipt_number };
 }
 
+<<<<<<< Updated upstream
 export async function deletePosSale(id: string): Promise<ActionResult> {
   const denied = await requirePerm("pos");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deletePosSale(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   await supabase.from("pos_sale_items").delete().eq("sale_id", id);
   const { error } = await supabase.from("pos_sales").delete().eq("id", id);
   if (error) return { error: error.message };
@@ -1432,10 +1783,15 @@ export async function deletePosSale(id: string): Promise<ActionResult> {
 }
 
 // Site settings
+<<<<<<< Updated upstream
 export async function updateSiteSetting(key: string, value: string): Promise<ActionResult> {
   const denied = await requirePerm("settings");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function updateSiteSetting(key: string, value: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("site_settings")
     .upsert({ key, value }, { onConflict: "key" });
@@ -1446,12 +1802,17 @@ export async function updateSiteSetting(key: string, value: string): Promise<Act
 }
 
 // Home showcase
+<<<<<<< Updated upstream
 export async function updateShowcaseSettings(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateShowcaseSettings(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase
     .from("home_showcase_settings")
     .update({
@@ -1470,10 +1831,15 @@ export async function updateShowcaseSettings(id: string, formData: FormData): Pr
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function createShowcaseItem(formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const supabase = await createClient();
+=======
+export async function createShowcaseItem(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const mediaUrl = formData.get("media_url") as string;
   if (!mediaUrl) return { error: "Media is required" };
   const mediaType = (formData.get("media_type") as string) === "video" || isVideoUrl(mediaUrl) ? "video" : "image";
@@ -1493,12 +1859,17 @@ export async function createShowcaseItem(formData: FormData): Promise<ActionResu
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function updateShowcaseItem(id: string, formData: FormData): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function updateShowcaseItem(id: string, formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const mediaUrl = formData.get("media_url") as string;
   if (!mediaUrl) return { error: "Media is required" };
   const mediaType = (formData.get("media_type") as string) === "video" || isVideoUrl(mediaUrl) ? "video" : "image";
@@ -1521,12 +1892,17 @@ export async function updateShowcaseItem(id: string, formData: FormData): Promis
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function deleteShowcaseItem(id: string): Promise<ActionResult> {
   const denied = await requirePerm("content");
   if (denied.error) return denied;
   const _badId = denyUnlessId(id);
   if (_badId.error) return _badId;
   const supabase = await createClient();
+=======
+export async function deleteShowcaseItem(id: string) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("home_showcase_items").delete().eq("id", id);
   if (error) return { error: error.message };
   await logActivity("delete_showcase_item", "home_showcase_items", id);
@@ -1536,6 +1912,7 @@ export async function deleteShowcaseItem(id: string): Promise<ActionResult> {
 }
 
 // Public actions
+<<<<<<< Updated upstream
 export async function submitContactForm(formData: FormData): Promise<ActionResult> {
   if (String(formData.get("website") ?? "")) {
     return { success: true };
@@ -1566,6 +1943,10 @@ export async function submitContactForm(formData: FormData): Promise<ActionResul
   const message = [prefix, parsed.data.message].filter(Boolean).join("\n\n");
 
   const supabase = await createClient();
+=======
+export async function submitContactForm(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("contact_messages").insert({
     full_name: parsed.data.full_name,
     email: parsed.data.email,
@@ -1580,6 +1961,7 @@ export async function submitContactForm(formData: FormData): Promise<ActionResul
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function subscribeNewsletter(formData: FormData): Promise<ActionResult> {
   const parsed = parseForm(newsletterSchema, {
     email: String(formData.get("email") ?? ""),
@@ -1594,6 +1976,12 @@ export async function subscribeNewsletter(formData: FormData): Promise<ActionRes
   const supabase = await createClient();
   const email = parsed.data.email;
   const name = parsed.data.name || null;
+=======
+export async function subscribeNewsletter(formData: FormData) {
+  const supabase = await getAdminClient();
+  const email = formData.get("email") as string;
+  const name = (formData.get("name") as string) || null;
+>>>>>>> Stashed changes
 
   const { data: existing } = await supabase
     .from("newsletter_subscribers")
@@ -1616,6 +2004,7 @@ export async function subscribeNewsletter(formData: FormData): Promise<ActionRes
   return { success: true };
 }
 
+<<<<<<< Updated upstream
 export async function submitReview(formData: FormData): Promise<ActionResult> {
   const parsed = parseForm(reviewSchema, {
     name: String(formData.get("name") ?? ""),
@@ -1632,6 +2021,10 @@ export async function submitReview(formData: FormData): Promise<ActionResult> {
 
   const imageUrl = parsed.data.image_url ? sanitizeHref(parsed.data.image_url, "") : "";
   const supabase = await createClient();
+=======
+export async function submitReview(formData: FormData) {
+  const supabase = await getAdminClient();
+>>>>>>> Stashed changes
   const { error } = await supabase.from("reviews").insert({
     name: parsed.data.name,
     company_name: parsed.data.company_name || null,
@@ -1652,6 +2045,7 @@ export async function uploadReviewImage(formData: FormData): Promise<ActionResul
   const inspected = await inspectUpload(file, "image");
   if (inspected.error || !inspected.ext) return { error: inspected.error ?? "Invalid image" };
 
+<<<<<<< Updated upstream
   const { ipHash } = await clientFingerprint();
   const limit = await consumeRateLimit("upload", `review:${ipHash}`);
   if (limit.limited) return { error: "Too many requests. Try again later." };
@@ -1663,6 +2057,17 @@ export async function uploadReviewImage(formData: FormData): Promise<ActionResul
   let { error } = await admin.storage.from("reviews").upload(path, file, {
     upsert: false,
     contentType: inspected.mime,
+=======
+  const supabase = await getAdminClient();
+  if (!supabase) return { error: "Storage service unavailable." };
+
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `submissions/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+  const { error } = await supabase.storage.from("reviews").upload(path, file, {
+    upsert: true,
+    contentType: file.type,
+>>>>>>> Stashed changes
   });
 
   if (error) {
@@ -1679,7 +2084,7 @@ export async function uploadReviewImage(formData: FormData): Promise<ActionResul
 
   if (error) return { error: "Unable to upload that image." };
 
-  const { data } = admin.storage.from("reviews").getPublicUrl(path);
+  const { data } = supabase.storage.from("reviews").getPublicUrl(path);
   return { success: true, url: data.publicUrl };
 }
 
