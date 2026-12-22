@@ -4,7 +4,7 @@ import { revalidatePath as nextRevalidatePath, revalidateTag } from "next/cache"
 import { createClient } from "@/src/lib/supabase/server";
 import { getProfile, logActivity } from "@/src/lib/auth/session";
 import { isStaffRole } from "@/src/lib/permissions/roles";
-import { BLOCKED_NAV_PREFIXES, SECTION_TYPES, UI_STYLES } from "@/src/lib/cms/constants";
+import { BLOCKED_NAV_PREFIXES, SECTION_TYPES } from "@/src/lib/cms/constants";
 import { DEFAULT_THEME, hexColor, isUiStyle, sanitizeFont } from "@/src/lib/cms/theme";
 import { uploadFile } from "@/src/lib/actions/admin";
 import type { PageSection, SectionSettings } from "@/src/lib/cms/types";
@@ -549,5 +549,3 @@ export async function saveGalleryCategory(formData: FormData) {
   revalidateCms(["/admin/gallery", "/gallery"]);
   return { success: true };
 }
-
-export const ALLOWED_UI_STYLES = UI_STYLES;
